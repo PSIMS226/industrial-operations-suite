@@ -1,19 +1,79 @@
-# Industrial Operations Suite
 
-A full-stack manufacturing operations platform for real-time equipment monitoring, work order management, inventory tracking, shift reporting, downtime analysis, and KPI dashboards.
+See Screenshots Folder For Specific GUI photos
 
-Designed to be used by floor supervisors, operators, and managers with no technical background - reducing reliance on IT support staff in manufacturing, mining, and production environments.
-
-Built as a portfolio project targeting manufacturing and industrial tech roles.
 
 ---
 
-## Screenshots
+## Capabilities
 
-> See `/screenshots` folder.
+The suite is organized into eight operational domains, each representing a distinct surface of the plant that autonomous systems will eventually act on:
+
+| Module | Purpose |
+| --- | --- |
+| **Dashboard** | Consolidated operational overview across equipment and production. |
+| **Equipment** | Asset registry with status, maintenance scheduling, and health tracking. |
+| **Work Orders** | Creation, assignment, and lifecycle tracking of maintenance and production work. |
+| **Inventory** | Stock levels, part tracking, and material availability. |
+| **Downtime** | Logging and classification of downtime events for root-cause visibility. |
+| **Production** | Output tracking against operational targets. |
+| **Alerts** | Surfacing of operational anomalies and threshold breaches. |
+| **Shift Reports** | Structured shift handoffs that preserve continuity across crews. |
 
 ---
 
+## Architecture
+
+The suite is a full-stack application built around a clean separation between a domain-modeled backend and a responsive operational frontend.
+
+**Backend**
+- **Java 21** and **Spring Boot 3.5** exposing a documented REST API
+- **JPA / Hibernate** domain entities modeling core manufacturing concepts - equipment status, maintenance windows, downtime events, work-order lifecycles
+- **JPQL** queries for operational logic such as overdue-maintenance detection
+- **PostgreSQL** as the persistence layer
+- Profile-based local configuration with credentials externalized and excluded from version control
+
+**Frontend**
+- **React 18** with **Vite**
+- Eight dedicated operational views with a cohesive industrial theme and reusable components
+- A dashboard surfacing live equipment and production metrics
+
+The REST API is organized by operational domain, giving each module a clear and independently consumable interface - the same interface an autonomous orchestration layer would later consume programmatically.
+
+---
+
+## Running Locally
+
+**Prerequisites:** Java 21+, Node.js 18+, PostgreSQL
+
+```bash
+# Backend
+cd backend
+./mvnw spring-boot:run
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Local database credentials are supplied through a gitignored Spring profile rather than committed to the repository. Configure your local profile with your PostgreSQL connection details before starting the backend.
+
+---
+
+## Roadmap
+
+The roadmap follows the automation arc described above:
+
+
+- **Horizon — Orchestration.** An agentic layer that reads operational state and takes guarded, closed-loop action, with humans supervising exceptions.
+
+---
+
+## About
+
+Built by **Paul Sims** as a portfolio project at the intersection of manufacturing operations and modern software engineering. The suite reflects a specific conviction: that the next decade of industrial automation will be won in the operational data and decision layer, and that the systems worth building today are the ones that make that layer legible.
+
+**Repository:** [github.com/PSIMS226/industrial-operations-suite](https://github.com/PSIMS226/industrial-operations-suite)
 ## Tech Stack
 
 - React 18, Vite, Redux Toolkit, Recharts, Axios
