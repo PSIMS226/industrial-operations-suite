@@ -44,3 +44,9 @@ application-secrets.properties
 # OS
 .DS_Store
 Thumbs.db
+
+### start.sh ###
+logs/
+analytics-python/.venv/
+__pycache__/
+*.pyc
