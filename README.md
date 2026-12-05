@@ -43,20 +43,42 @@ The REST API is organized by operational domain, giving each module a clear and 
 
 ## Running Locally
 
-**Prerequisites:** Java 21+, Node.js 18+, PostgreSQL
+**Prerequisites:** Java 21+, Node.js 18+, PostgreSQL (running), Python 3 (only for analytics)
+
+### One command
 
 ```bash
-# Backend
-cd backend
-./mvnw spring-boot:run
-
-# Frontend
-cd frontend
-npm install
-npm run dev
+./start.sh              # macOS / Linux
+./start.sh --analytics  # also run the Python analytics
 ```
 
-Local database credentials are supplied through a gitignored Spring profile rather than committed to the repository. Configure your local profile with your PostgreSQL connection details before starting the backend.
+```powershell
+.\start.ps1              # Windows
+.\start.ps1 -Analytics
+```
+
+The script asks for your PostgreSQL password, then creates the `industrial_ops` database, writes a gitignored `application-local.properties`, starts the backend, loads the sample data on first run, and starts the frontend. Open **http://localhost:5173**. Logs go to `logs/`; press Ctrl+C to stop everything. Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` or `DB_NAME` to override the defaults.
+
+### Manually
+
+```bash
+# 1. Database
+createdb -U postgres industrial_ops
+
+# 2. Backend (repo root): put your DB username/password in
+#    src/main/resources/application-local.properties first
+./mvnw spring-boot:run          # http://localhost:8080/api
+
+# 3. Sample data (after the backend has created the tables)
+psql -U postgres -d industrial_ops -f database/sample_data.sql
+
+# 4. Frontend
+cd frontend-react
+npm install
+npm run dev                     # http://localhost:5173
+```
+
+For the analytics scripts, see [`analytics-python/README.md`](analytics-python/README.md).
 
 ---
 
