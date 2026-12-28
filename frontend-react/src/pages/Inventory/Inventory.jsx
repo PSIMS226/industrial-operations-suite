@@ -3,8 +3,9 @@
 // Automatically flags items at or below their reorder point
 // Stock can be adjusted up (receiving) or down (consuming)
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { inventoryApi } from '../../services/api';
+import { useApiData } from '../../hooks/useApiData';
 import { Plus, X } from 'lucide-react';
 
 // Default empty form for creating a new inventory item
@@ -15,8 +16,6 @@ const EMPTY_FORM = {
 };
 
 export default function Inventory() {
-  const [items, setItems]           = useState([]);   // all inventory items
-  const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [showAdjustModal, setShowAdjustModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null); // item being adjusted
@@ -27,16 +26,13 @@ export default function Inventory() {
 
   // Load items based on current filter
   // Three different endpoints depending on what we want to see
-  const load = () => {
-    setLoading(true);
+  const fetchItems = useCallback(() => {
     const call = filter === 'low' ? inventoryApi.getLowStock()
                : filter === 'out' ? inventoryApi.getOutOfStock()
                : inventoryApi.getAll();
-    call.then(r => setItems(r.data.data || []))
-        .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, [filter]);
+    return call.then(r => r.data.data || []);
+  }, [filter]);
+  const { data: items, loading, reload } = useApiData(fetchItems, []);
 
   const openCreate = () => { setForm(EMPTY_FORM); setEditId(null); setShowModal(true); };
   const openEdit   = (item) => { setForm({ ...item }); setEditId(item.id); setShowModal(true); };
@@ -45,7 +41,7 @@ export default function Inventory() {
     if (editId) await inventoryApi.update(editId, form);
     else        await inventoryApi.create(form);
     setShowModal(false);
-    load();
+    reload();
   };
 
   // Adjust stock quantity — positive delta adds stock, negative consumes it
@@ -57,7 +53,7 @@ export default function Inventory() {
       adjustForm.reason
     );
     setShowAdjustModal(false);
-    load();
+    reload();
   };
 
   // Determine stock status badge based on quantity vs reorder point

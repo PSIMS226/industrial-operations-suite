@@ -3,8 +3,9 @@
 // Allows creating, editing and changing equipment status
 // Status can be changed inline directly from the table dropdown
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { equipmentApi } from '../../services/api';
+import { useApiData } from '../../hooks/useApiData';
 import { Plus, X } from 'lucide-react';
 
 // Default empty form used when creating new equipment
@@ -15,22 +16,17 @@ const EMPTY_FORM = {
 };
 
 export default function Equipment() {
-  const [equipment, setEquipment] = useState([]);   // list of all equipment
-  const [loading, setLoading]     = useState(true);
   const [showModal, setShowModal] = useState(false); // controls modal visibility
   const [form, setForm]           = useState(EMPTY_FORM);
   const [editId, setEditId]       = useState(null);  // null = creating, number = editing
   const [filterStatus, setFilterStatus] = useState('');
 
   // Load equipment — reruns whenever filterStatus changes
-  const load = () => {
-    setLoading(true);
-    equipmentApi.getAll(filterStatus || undefined)
-      .then(r => setEquipment(r.data.data || []))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, [filterStatus]);
+  const fetchEquipment = useCallback(
+    () => equipmentApi.getAll(filterStatus || undefined).then(r => r.data.data || []),
+    [filterStatus]
+  );
+  const { data: equipment, loading, reload } = useApiData(fetchEquipment, []);
 
   // Open modal in CREATE mode — blank form, no editId
   const openCreate = () => {
@@ -51,13 +47,13 @@ export default function Equipment() {
     if (editId) await equipmentApi.update(editId, form);
     else        await equipmentApi.create(form);
     setShowModal(false);
-    load(); // Refresh the table
+    reload(); // Refresh the table
   };
 
   // Update status directly from the table dropdown
   const handleStatusChange = async (id, status) => {
     await equipmentApi.updateStatus(id, status);
-    load();
+    reload();
   };
 
   return (

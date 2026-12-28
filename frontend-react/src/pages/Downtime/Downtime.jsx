@@ -3,8 +3,9 @@
 // Events stay "ongoing" (no end time) until resolved
 // Duration is auto-calculated by the backend when resolved
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { downtimeApi, equipmentApi } from '../../services/api';
+import { useApiData } from '../../hooks/useApiData';
 import { Plus, X } from 'lucide-react';
 
 // All possible downtime categories from the backend enum
@@ -21,9 +22,6 @@ const EMPTY_FORM = {
 };
 
 export default function Downtime() {
-  const [events, setEvents]         = useState([]);   // downtime events
-  const [equipment, setEquipment]   = useState([]);   // for equipment dropdown
-  const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null); // event being resolved
@@ -31,21 +29,16 @@ export default function Downtime() {
   const [resolveForm, setResolveForm] = useState({ resolvedBy: '', correctionTaken: '' });
   const [filter, setFilter]         = useState('all'); // all | ongoing
 
-  // Load events — either all or just ongoing ones
-  const load = () => {
-    setLoading(true);
-    const call = filter === 'ongoing'
-      ? downtimeApi.getOngoing()
-      : downtimeApi.getAll();
-
-    Promise.all([call, equipmentApi.getAll()])
-      .then(([evRes, eqRes]) => {
-        setEvents(evRes.data.data || []);
-        setEquipment(eqRes.data.data || []);
-      }).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, [filter]);
+  // Load events (either all or just ongoing ones) and the equipment list together
+  const fetchEvents = useCallback(async () => {
+    const [evRes, eqRes] = await Promise.all([
+      filter === 'ongoing' ? downtimeApi.getOngoing() : downtimeApi.getAll(),
+      equipmentApi.getAll(), // for the equipment dropdown
+    ]);
+    return { events: evRes.data.data || [], equipment: eqRes.data.data || [] };
+  }, [filter]);
+  const { data, loading, reload } = useApiData(fetchEvents, { events: [], equipment: [] });
+  const { events, equipment } = data;
 
   // Log a new downtime event
   // Equipment is sent as an object with just the id
@@ -58,14 +51,14 @@ export default function Downtime() {
     };
     await downtimeApi.start(payload);
     setShowModal(false);
-    load();
+    reload();
   };
 
   // Resolve an ongoing event — backend sets endTime and calculates duration
   const handleResolve = async () => {
     await downtimeApi.resolve(selectedEvent.id, resolveForm);
     setShowResolveModal(false);
-    load();
+    reload();
   };
 
   // Show green Resolved or red Ongoing badge based on endTime

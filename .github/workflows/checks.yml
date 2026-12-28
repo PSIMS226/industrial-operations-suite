@@ -54,6 +54,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend-react/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
 
   # Start the whole app with the real launcher, then check that the
