@@ -65,18 +65,19 @@ $env:PGPASSWORD = $DbPassword
 $env:DB_USER = $DbUser; $env:DB_PASSWORD = $DbPassword
 $env:DB_HOST = $DbHost; $env:DB_PORT = $DbPort; $env:DB_NAME = $DbName
 
-function Psql($db, $sql) {
+# Not named "Psql": PowerShell ignores case, so it would call itself instead of psql.exe.
+function Invoke-Sql($db, $sql) {
     $out = & psql -h $DbHost -p $DbPort -U $DbUser -d $db -v ON_ERROR_STOP=1 -qtA -c $sql 2>&1
     if ($LASTEXITCODE -ne 0) { throw ($out | Out-String) }
     return ($out | Out-String).Trim()
 }
 
 Info "Connecting to PostgreSQL at ${DbHost}:${DbPort}"
-try { Psql "postgres" "SELECT 1" | Out-Null } catch { Fail "Could not connect. Is PostgreSQL running and the password right? $_" }
+try { Invoke-Sql "postgres" "SELECT 1" | Out-Null } catch { Fail "Could not connect. Is PostgreSQL running and the password right? $_" }
 Ok "Connected as $DbUser"
 
-if ((Psql "postgres" "SELECT 1 FROM pg_database WHERE datname='$DbName'") -ne "1") {
-    Psql "postgres" "CREATE DATABASE `"$DbName`"" | Out-Null
+if ((Invoke-Sql "postgres" "SELECT 1 FROM pg_database WHERE datname='$DbName'") -ne "1") {
+    Invoke-Sql "postgres" "CREATE DATABASE `"$DbName`"" | Out-Null
     Ok "Created database $DbName"
 } else { Ok "Database $DbName exists" }
 
@@ -103,7 +104,9 @@ $backend = Start-Process cmd.exe -ArgumentList "/c", "mvnw.cmd -q spring-boot:ru
 $procs = @($backend)
 function Stop-All {
     Info "Shutting down..."
-    foreach ($p in $procs) { if ($p -and -not $p.HasExited) { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } }
+    # Run through cmd: taskkill reports an error if a process has already exited, and
+    # PowerShell 5.1 would stop here and leave the rest running.
+    foreach ($p in $procs) { if ($p -and -not $p.HasExited) { & cmd /c "taskkill /PID $($p.Id) /T /F >nul 2>&1" } }
     Ok "Stopped"
 }
 
@@ -118,14 +121,24 @@ try {
     if (-not $started) { Fail "Backend did not start within 5 minutes. See logs\backend.log" }
     Ok "Backend running at http://localhost:8080/api"
 
-    # ── 5. Sample data (first run only) ──────────────────────
-    $count = try { Psql $DbName "SELECT count(*) FROM equipment" } catch { "0" }
+    # ── 5. Sample data ──────────────────────
+    $count = try { Invoke-Sql $DbName "SELECT count(*) FROM equipment" } catch { "0" }
     if ($count -eq "0") {
         Info "Loading sample data"
         & psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 -q -f "$Root\database\sample_data.sql" *> "$LogDir\sample_data.log"
         if ($LASTEXITCODE -ne 0) { Fail "Sample data failed to load. See logs\sample_data.log" }
         Ok "Sample data loaded"
     } else { Ok "Sample data already present ($count equipment rows)" }
+    # Move the sample rows forward if they've gone stale, so the dashboard isn't empty.
+    # Run through cmd: psql reports on stderr, which PowerShell 5.1 would treat as a failure.
+    $refreshLog = Join-Path $LogDir "refresh_dates.log"
+    & cmd /c "psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 -q -f `"$Root\database\refresh_sample_dates.sql`" > `"$refreshLog`" 2>&1"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "  ! Could not refresh the sample dates (app keeps running). See logs\refresh_dates.log" -ForegroundColor Yellow
+    } else {
+        $moved = Select-String -Path $refreshLog -Pattern "Moved sample data forward \d+ days" | Select-Object -First 1
+        if ($moved) { Ok $moved.Matches[0].Value }
+    }
 
     # ── 6. Frontend ──────────────────────────────────────────
     Info "Starting frontend (log: logs\frontend.log)"
@@ -138,7 +151,8 @@ try {
         if ($rc -ne 0) { Fail "npm install failed. See logs\npm-install.log" }
     }
     $frontendLog = Join-Path $LogDir "frontend.log"
-    $frontend = Start-Process cmd.exe -ArgumentList "/c", "npm run dev -- --port 5173 --strictPort > `"$frontendLog`" 2>&1" `
+    # NO_COLOR: color codes would split the "Local:" text we wait for below.
+    $frontend = Start-Process cmd.exe -ArgumentList "/c", "set NO_COLOR=1&& npm run dev -- --port 5173 --strictPort > `"$frontendLog`" 2>&1" `
                 -WorkingDirectory $fe -WindowStyle Hidden -PassThru
     $procs += $frontend
     for ($i = 0; $i -lt 60; $i++) {

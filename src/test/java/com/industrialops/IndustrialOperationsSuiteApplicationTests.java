@@ -1,4 +1,4 @@
-package industrial_operations_suite;
+package com.industrialops;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -57,7 +57,7 @@ The REST API is organized by operational domain, giving each module a clear and 
 .\start.ps1 -Analytics
 ```
 
-The script asks for your PostgreSQL password, then creates the `industrial_ops` database, writes a gitignored `application-local.properties`, starts the backend, loads the sample data on first run, and starts the frontend. Open **http://localhost:5173**. Logs go to `logs/`; press Ctrl+C to stop everything. Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` or `DB_NAME` to override the defaults.
+The script asks for your PostgreSQL password, then creates the `industrial_ops` database, writes a gitignored `application-local.properties`, starts the backend, loads the sample data on first run, keeps its dates recent so the 30-day dashboard has something to show, and starts the frontend. Open **http://localhost:5173**. Logs go to `logs/`; press Ctrl+C to stop everything. Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` or `DB_NAME` to override the defaults.
 
 ### Manually
 
@@ -71,6 +71,7 @@ createdb -U postgres industrial_ops
 
 # 3. Sample data (after the backend has created the tables)
 psql -U postgres -d industrial_ops -f database/sample_data.sql
+psql -U postgres -d industrial_ops -f database/refresh_sample_dates.sql
 
 # 4. Frontend
 cd frontend-react
@@ -166,6 +167,7 @@ Run the seed data:
 
 ```bash
 psql -U postgres -d industrial_ops -f database/sample_data.sql
+psql -U postgres -d industrial_ops -f database/refresh_sample_dates.sql
 ```
 
 ### Backend Setup
