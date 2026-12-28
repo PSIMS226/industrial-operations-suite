@@ -242,6 +242,7 @@ th {
 td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--bg-elevated); }
+.row-actions { display: flex; gap: 6px; }
 
 /* ── Badges ───────────────────────────────────────────────── */
 .badge {

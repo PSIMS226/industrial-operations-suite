@@ -112,25 +112,27 @@ export default function ShiftReports() {
                       {r.status}
                     </span>
                   </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
-                    {/* Submit button — only for DRAFT reports */}
-                    {r.status === 'DRAFT' && (
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() => handleSubmit(r.id)}
-                      >
-                        Submit
-                      </button>
-                    )}
-                    {/* Approve button — only for SUBMITTED reports */}
-                    {r.status === 'SUBMITTED' && (
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() => handleApprove(r.id)}
-                      >
-                        Approve
-                      </button>
-                    )}
+                  <td>
+                    <div className="row-actions">
+                      {/* Submit button — only for DRAFT reports */}
+                      {r.status === 'DRAFT' && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleSubmit(r.id)}
+                        >
+                          Submit
+                        </button>
+                      )}
+                      {/* Approve button — only for SUBMITTED reports */}
+                      {r.status === 'SUBMITTED' && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleApprove(r.id)}
+                        >
+                          Approve
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

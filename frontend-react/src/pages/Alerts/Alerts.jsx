@@ -122,29 +122,31 @@ export default function Alerts() {
                   <td>
                     {alert.createdAt ? new Date(alert.createdAt).toLocaleString() : '—'}
                   </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
-                    {/* Acknowledge button — only for ACTIVE alerts */}
-                    {alert.status === 'ACTIVE' && (
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleAcknowledge(alert.id)}
-                      >
-                        Acknowledge
-                      </button>
-                    )}
-                    {/* Resolve button — for ACTIVE or ACKNOWLEDGED alerts */}
-                    {(alert.status === 'ACTIVE' || alert.status === 'ACKNOWLEDGED') && (
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          setSelectedAlert(alert);
-                          setResolveForm({ resolvedBy: '', resolutionNotes: '' });
-                          setShowResolveModal(true);
-                        }}
-                      >
-                        Resolve
-                      </button>
-                    )}
+                  <td>
+                    <div className="row-actions">
+                      {/* Acknowledge button — only for ACTIVE alerts */}
+                      {alert.status === 'ACTIVE' && (
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleAcknowledge(alert.id)}
+                        >
+                          Acknowledge
+                        </button>
+                      )}
+                      {/* Resolve button — for ACTIVE or ACKNOWLEDGED alerts */}
+                      {(alert.status === 'ACTIVE' || alert.status === 'ACKNOWLEDGED') && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            setSelectedAlert(alert);
+                            setResolveForm({ resolvedBy: '', resolutionNotes: '' });
+                            setShowResolveModal(true);
+                          }}
+                        >
+                          Resolve
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

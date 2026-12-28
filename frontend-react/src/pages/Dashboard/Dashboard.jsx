@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { equipmentApi, workOrderApi, alertApi, productionApi, downtimeApi } from '../../services/api';
 
 // Recharts components for the OEE radial gauge chart
-import { RadialBarChart, RadialBar, ResponsiveContainer } from 'recharts';
+import { RadialBarChart, RadialBar, PolarAngleAxis, ResponsiveContainer } from 'recharts';
 
 export default function Dashboard() {
   // State variables — each holds data from one API call
@@ -129,7 +129,9 @@ export default function Dashboard() {
                   data={oeeData}
                   startAngle={90} endAngle={-270}
                 >
-                  <RadialBar dataKey="value" cornerRadius={4} />
+                  {/* Fixed 0-100 scale; otherwise the bar always fills the whole ring */}
+                  <PolarAngleAxis type="number" domain={[0, 100]} tick={false} axisLine={false} />
+                  <RadialBar dataKey="value" cornerRadius={4} background={{ fill: 'var(--border)' }} />
                 </RadialBarChart>
               </ResponsiveContainer>
             </div>

@@ -157,28 +157,30 @@ export default function WorkOrders() {
                   </td>
                   <td>{wo.equipment?.name || '—'}</td>
                   <td>{wo.assignedTechnician || '—'}</td>
-                  <td style={{ display: 'flex', gap: 6 }}>
-                    {/* Show Start button only when OPEN */}
-                    {wo.status === 'OPEN' && (
-                      <button className="btn btn-secondary btn-sm" onClick={() => handleStart(wo.id)}>
-                        Start
-                      </button>
-                    )}
-                    {/* Show Complete button only when IN_PROGRESS */}
-                    {wo.status === 'IN_PROGRESS' && (
-                      <button className="btn btn-primary btn-sm" onClick={() => {
-                        setSelectedWo(wo);
-                        setShowCompleteModal(true);
-                      }}>
-                        Complete
-                      </button>
-                    )}
-                    {/* Show Cancel button when OPEN or IN_PROGRESS */}
-                    {(wo.status === 'OPEN' || wo.status === 'IN_PROGRESS') && (
-                      <button className="btn btn-danger btn-sm" onClick={() => handleCancel(wo.id)}>
-                        Cancel
-                      </button>
-                    )}
+                  <td>
+                    <div className="row-actions">
+                      {/* Show Start button only when OPEN */}
+                      {wo.status === 'OPEN' && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => handleStart(wo.id)}>
+                          Start
+                        </button>
+                      )}
+                      {/* Show Complete button only when IN_PROGRESS */}
+                      {wo.status === 'IN_PROGRESS' && (
+                        <button className="btn btn-primary btn-sm" onClick={() => {
+                          setSelectedWo(wo);
+                          setShowCompleteModal(true);
+                        }}>
+                          Complete
+                        </button>
+                      )}
+                      {/* Show Cancel button when OPEN or IN_PROGRESS */}
+                      {(wo.status === 'OPEN' || wo.status === 'IN_PROGRESS') && (
+                        <button className="btn btn-danger btn-sm" onClick={() => handleCancel(wo.id)}>
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
