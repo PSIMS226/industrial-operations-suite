@@ -23,14 +23,14 @@ export default function Dashboard() {
     // Fire all API calls at once — faster than one at a time
     Promise.allSettled([
       productionApi.getKpis(),
-      alertApi.getAll(),
+      alertApi.getAll('ACTIVE'),
       downtimeApi.getOngoing(),
       workOrderApi.getAll({ status: 'OPEN' }),
       equipmentApi.getAll(),
     ]).then(([kpiRes, alertRes, downtimeRes, woRes, equipRes]) => {
       // Only set state if the call succeeded
       if (kpiRes.status === 'fulfilled')     setKpis(kpiRes.value.data.data);
-      if (alertRes.status === 'fulfilled')   setAlerts(alertRes.value.data.data?.slice(0, 5) || []);
+      if (alertRes.status === 'fulfilled')   setAlerts(alertRes.value.data.data || []);
       if (downtimeRes.status === 'fulfilled') setOngoing(downtimeRes.value.data.data || []);
       if (woRes.status === 'fulfilled')      setWoStats(woRes.value.data.data || []);
       if (equipRes.status === 'fulfilled')   setEquipStats(equipRes.value.data.data || []);
@@ -170,7 +170,8 @@ export default function Dashboard() {
             <div className="empty-state">No active alerts</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {alerts.map(alert => (
+              {/* Show the 5 newest; the stat card above counts them all */}
+              {alerts.slice(0, 5).map(alert => (
                 <div key={alert.id} style={{
                   display: 'flex', alignItems: 'center',
                   justifyContent: 'space-between',
