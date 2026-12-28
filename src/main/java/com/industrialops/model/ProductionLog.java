@@ -52,7 +52,9 @@ public class ProductionLog {
     public void calculateKPIs() {
         if (producedUnits != null && targetUnits != null && targetUnits > 0) {
             int goodUnits = producedUnits - (defectiveUnits != null ? defectiveUnits : 0);
-            quality = goodUnits / (double) producedUnits;
+            // No output means no good output. Dividing by zero would give NaN, which
+            // would also spoil every average that includes this run.
+            quality = producedUnits > 0 ? goodUnits / (double) producedUnits : 0.0;
             performance = producedUnits / (double) targetUnits;
         }
 
