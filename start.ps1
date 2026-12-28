@@ -46,7 +46,7 @@ foreach ($cmd in "java", "node", "npm", "psql") {
 $javaVer = (cmd /c "java -version 2>&1") | Select-String 'version "(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Select-Object -First 1
 if ($javaVer -lt 21) { Fail "Java 21+ required (found $javaVer)." }
 $nodeVer = [int](node -p "process.versions.node.split('.')[0]")
-if ($nodeVer -lt 18) { Fail "Node 18+ required (found $nodeVer)." }
+if ($nodeVer -lt 20) { Fail "Node 20+ required (found $nodeVer)." }
 Ok "Java $javaVer, Node $nodeVer, psql found"
 
 foreach ($port in 8080, 5173) {

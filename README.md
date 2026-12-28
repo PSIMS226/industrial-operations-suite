@@ -1,241 +1,167 @@
+# Industrial Operations Suite
 
-See Screenshots Folder For Specific GUI photos
+[![Checks](https://github.com/PSIMS226/industrial-operations-suite/actions/workflows/checks.yml/badge.svg)](https://github.com/PSIMS226/industrial-operations-suite/actions/workflows/checks.yml)
 
+A full-stack web app for running a factory floor: equipment, maintenance work orders, parts inventory, downtime, production and shift handoffs in one place. It has a Spring Boot REST API, a React frontend, a PostgreSQL database, and Python scripts that analyze the history.
 
----
+![Dashboard showing equipment status, open work orders, alerts, downtime and overall OEE](screenshots/dashboard.png)
 
-## Capabilities
-
-The suite is organized into eight operational domains, each representing a distinct surface of the plant that autonomous systems will eventually act on:
-
-| Module | Purpose |
-| --- | --- |
-| **Dashboard** | Consolidated operational overview across equipment and production. |
-| **Equipment** | Asset registry with status, maintenance scheduling, and health tracking. |
-| **Work Orders** | Creation, assignment, and lifecycle tracking of maintenance and production work. |
-| **Inventory** | Stock levels, part tracking, and material availability. |
-| **Downtime** | Logging and classification of downtime events for root-cause visibility. |
-| **Production** | Output tracking against operational targets. |
-| **Alerts** | Surfacing of operational anomalies and threshold breaches. |
-| **Shift Reports** | Structured shift handoffs that preserve continuity across crews. |
-
----
-
-## Architecture
-
-The suite is a full-stack application built around a clean separation between a domain-modeled backend and a responsive operational frontend.
-
-**Backend**
-- **Java 21** and **Spring Boot 3.5** exposing a documented REST API
-- **JPA / Hibernate** domain entities modeling core manufacturing concepts - equipment status, maintenance windows, downtime events, work-order lifecycles
-- **JPQL** queries for operational logic such as overdue-maintenance detection
-- **PostgreSQL** as the persistence layer
-- Profile-based local configuration with credentials externalized and excluded from version control
-
-**Frontend**
-- **React 18** with **Vite**
-- Eight dedicated operational views with a cohesive industrial theme and reusable components
-- A dashboard surfacing live equipment and production metrics
-
-The REST API is organized by operational domain, giving each module a clear and independently consumable interface - the same interface an autonomous orchestration layer would later consume programmatically.
-
----
-
-## Running Locally
-
-**Prerequisites:** Java 21+, Node.js 18+, PostgreSQL (running), Python 3 (only for analytics)
-
-### One command
-
-```bash
-./start.sh              # macOS / Linux
-./start.sh --analytics  # also run the Python analytics
-```
-
-```powershell
-.\start.ps1              # Windows
-.\start.ps1 -Analytics
-```
-
-The script asks for your PostgreSQL password, then creates the `industrial_ops` database, writes a gitignored `application-local.properties`, starts the backend, loads the sample data on first run, keeps its dates recent so the 30-day dashboard has something to show, and starts the frontend. Open **http://localhost:5173**. Logs go to `logs/`; press Ctrl+C to stop everything. Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` or `DB_NAME` to override the defaults.
-
-### Manually
-
-```bash
-# 1. Database
-createdb -U postgres industrial_ops
-
-# 2. Backend (repo root): put your DB username/password in
-#    src/main/resources/application-local.properties first
-./mvnw spring-boot:run          # http://localhost:8080/api
-
-# 3. Sample data (after the backend has created the tables)
-psql -U postgres -d industrial_ops -f database/sample_data.sql
-psql -U postgres -d industrial_ops -f database/refresh_sample_dates.sql
-
-# 4. Frontend
-cd frontend-react
-npm install
-npm run dev                     # http://localhost:5173
-```
-
-For the analytics scripts, see [`analytics-python/README.md`](analytics-python/README.md).
-
----
-
-## Roadmap
-
-The roadmap follows the automation arc described above:
-
-
-- **Horizon — Orchestration.** An agentic layer that reads operational state and takes guarded, closed-loop action, with humans supervising exceptions.
-
----
-
-## About
-
-Built by **Paul Sims** as a portfolio project at the intersection of manufacturing operations and modern software engineering. The suite reflects a specific conviction: that the next decade of industrial automation will be won in the operational data and decision layer, and that the systems worth building today are the ones that make that layer legible.
-
-**Repository:** [github.com/PSIMS226/industrial-operations-suite](https://github.com/PSIMS226/industrial-operations-suite)
-## Tech Stack
-
-- React 18, Vite, Redux Toolkit, Recharts, Axios
-- Java 21, Spring Boot 3.5, Spring Data JPA, PostgreSQL, Lombok
-
----
+It's built for people on the floor, not for IT. A supervisor or operator can log a breakdown, start a work order or check the day's production using plain language and color-coded statuses.
 
 ## Features
 
-- **Dashboard** - Live KPI overview: OEE, availability, performance, quality, active alerts, and ongoing downtime
-- **Equipment** - Full equipment registry with status tracking (Operational, Under Maintenance, Offline)
-- **Work Orders** - Create, assign, start, complete, and cancel maintenance work orders with priority and cost tracking
-- **Inventory** - Track parts and materials with low-stock alerting
-- **Downtime** - Log and categorize downtime events with root cause analysis
-- **Production** - Log production runs with automatic OEE calculation (Availability x Performance x Quality)
-- **Shift Reports** - Shift-level summaries with operator and technician notes
-- **Alerts** - Multi-severity alert system (Info, Warning, Critical, Emergency) with acknowledgement workflow
+| Page | What it does |
+| --- | --- |
+| **Dashboard** | Equipment online, open work orders, active alerts, ongoing downtime, and production KPIs for the last 30 days |
+| **Equipment** | Registry of machines with location, status, manufacturer and maintenance interval |
+| **Work Orders** | Create, start, complete and cancel maintenance jobs, with priority, technician and cost |
+| **Inventory** | Parts and materials with reorder points; raises an alert when an adjustment leaves an item low |
+| **Downtime** | Log and resolve downtime by category, with root cause |
+| **Production** | Log production runs; OEE is calculated automatically |
+| **Shift Reports** | Shift summaries that go from draft to submitted to approved |
+| **Alerts** | Info, warning, critical and emergency alerts to acknowledge and resolve |
 
----
+**OEE** (Overall Equipment Effectiveness) is the standard measure of manufacturing productivity: Availability × Performance × Quality.
 
-## Who Is This For
+<details>
+<summary><strong>More screenshots</strong></summary>
 
-This platform was built with non-technical users in mind. A floor supervisor, shift operator, or plant manager can log equipment issues, track work orders, and view production KPIs without needing to contact IT. The interface uses plain language, color-coded statuses, and straightforward navigation so that anyone on the shop floor can use it from day one - no training required.
+**Equipment**
+![Equipment page](screenshots/equipment.png)
 
-This directly reduces the need for an on-site IT Support Analyst in manufacturing, mining, and production environments by putting operational visibility in the hands of the people who need it most.
+**Work Orders**
+![Work Orders page](screenshots/workorders.png)
 
----
+**Inventory**
+![Inventory page](screenshots/inventory.png)
 
-## Project Structure
+**Downtime**
+![Downtime page](screenshots/downtime.png)
+
+**Production**
+![Production page](screenshots/production.png)
+
+**Shift Reports**
+![Shift Reports page](screenshots/shiftreports.png)
+
+**Alerts**
+![Alerts page](screenshots/alerts.png)
+
+</details>
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| **Backend** | Java 21, Spring Boot 3.5, Spring Data JPA / Hibernate, Lombok |
+| **Frontend** | React 19, Vite, React Router, Recharts, Axios |
+| **Database** | PostgreSQL |
+| **Analytics** | Python, pandas, Matplotlib, SQLAlchemy |
+| **CI** | GitHub Actions: builds both apps, runs the backend tests, and launches the full app on Linux and Windows for every pull request |
+
+## Getting started
+
+You need Java 21+, Node.js 20.19+ (or 22.12+), and PostgreSQL running. Python 3 is only needed for the analytics.
+
+```bash
+git clone https://github.com/PSIMS226/industrial-operations-suite.git
+cd industrial-operations-suite
+```
+
+**macOS / Linux**
+
+```bash
+./start.sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+.\start.ps1
+```
+
+Enter your PostgreSQL password when asked, then open **http://localhost:5173**. Press Ctrl+C to stop.
+
+The script creates the database, starts the backend and frontend, and loads sample data the first time. It also keeps the sample dates recent, so the 30-day dashboard always has something to show. Logs go to `logs/`.
+
+- To run the Python analytics too, add `--analytics` (`-Analytics` on Windows).
+- To change the connection, set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` or `DB_NAME`.
+
+<details>
+<summary><strong>Set it up by hand instead</strong></summary>
+
+1. Create the database:
+
+   ```bash
+   createdb -U postgres industrial_ops
+   ```
+
+2. Create `src/main/resources/application-local.properties`. Git ignores this file, so your password stays on your computer.
+
+   ```properties
+   spring.datasource.username=postgres
+   spring.datasource.password=your_password
+   ```
+
+3. Start the backend. It creates the tables and runs at `http://localhost:8080/api`.
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+4. In a second terminal, load the sample data:
+
+   ```bash
+   psql -U postgres -d industrial_ops -f database/sample_data.sql
+   psql -U postgres -d industrial_ops -f database/refresh_sample_dates.sql
+   ```
+
+5. Start the frontend at `http://localhost:5173`:
+
+   ```bash
+   cd frontend-react
+   npm install
+   npm run dev
+   ```
+
+</details>
+
+## Python analytics
+
+The app shows what's happening now. The scripts in [`analytics-python/`](analytics-python/README.md) look for patterns in the history:
+
+- **Predictive maintenance** scores each machine's failure risk from 0 to 100.
+- **Downtime analysis** finds the few causes behind most of the lost time (Pareto analysis).
+- **Production KPIs** shows whether availability, performance or quality is holding OEE back.
+
+## Project structure
 
 ```
 industrial-operations-suite/
-- src/                         # Spring Boot backend
-  - config/                    # CORS, exception handling
-  - controller/                # REST API endpoints
-  - dto/                       # Data transfer objects
-  - model/                     # JPA entities
-  - repository/                # Spring Data repositories
-  - service/                   # Business logic
-- frontend-react/              # React frontend (Vite)
-  - Components/                # Shared UI components
-  - Pages/                     # Page-level components
-  - Services/                  # Axios API client
-- database/                    # SQL seed data
-- docs/                        # Additional documentation
-- pom.xml                      # Maven build configuration
+├── src/main/java/com/industrialops/
+│   ├── controller/       REST endpoints, one per module
+│   ├── service/          Business logic
+│   ├── repository/       Database queries
+│   ├── model/            JPA entities
+│   ├── dto/              API response objects
+│   └── config/           CORS and error handling
+├── frontend-react/src/
+│   ├── pages/            One folder per page
+│   ├── components/       Shared components
+│   └── services/         API client
+├── analytics-python/     Analysis scripts and charts
+├── database/             Sample data
+├── screenshots/
+├── start.sh              Launcher for macOS / Linux
+└── start.ps1             Launcher for Windows
 ```
 
----
+## Roadmap
 
-## Getting Started
+- **Orchestration:** an agentic layer that reads operational state through the REST API and takes guarded action, with people supervising the exceptions.
 
-### Prerequisites
+## About
 
-- Java 21+
-- Node.js 18+
-- PostgreSQL 14+
+Built by **Paul Sims**, who studies Computer Information Systems and Business Administration/Finance at Colorado State University, as a portfolio project where manufacturing operations meet modern software. It reflects a conviction that the next decade of industrial automation will be won in the operational data and decision layer.
 
-### Database Setup
-
-Create a PostgreSQL database:
-
-```sql
-CREATE DATABASE industrial_ops;
-```
-
-Run the seed data:
-
-```bash
-psql -U postgres -d industrial_ops -f database/sample_data.sql
-psql -U postgres -d industrial_ops -f database/refresh_sample_dates.sql
-```
-
-### Backend Setup
-
-Create `src/main/resources/application-local.properties`:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/industrial_ops
-spring.datasource.username=your_db_username
-spring.datasource.password=your_db_password
-app.cors.allowed-origins=http://localhost:5173
-```
-
-Start the backend:
-
-```bash
-./mvnw spring-boot:run
-```
-
-Backend runs on `http://localhost:8080`
-
-### Frontend Setup
-
-```bash
-cd frontend-react
-npm install
-npm run dev
-```
-
-Frontend runs on `http://localhost:5173`
-
----
-
-## API Endpoints
-
-| Resource | Endpoint | Methods |
-|---|---|---|
-| Equipment | `/api/equipment` | GET, POST, PUT |
-| Work Orders | `/api/workorders` | GET, POST, PUT |
-| Inventory | `/api/inventory` | GET, POST, PUT |
-| Alerts | `/api/alerts` | GET, POST, PUT |
-| Downtime | `/api/downtime` | GET, POST, PUT |
-| Production | `/api/production` | GET, POST |
-| Production KPIs | `/api/production/kpis` | GET |
-| Shift Reports | `/api/shiftreports` | GET, POST |
-
----
-
-## Key Design Decisions
-
-- **Spring profiles** - Local credentials are kept in `application-local.properties` (gitignored). The public repo contains only placeholder values.
-- **Eager loading** - All relationships use eager loading to avoid serialization issues during API responses.
-- **Promise.allSettled** - The dashboard fires all API calls simultaneously. If one fails, the rest still render.
-- **OEE calculation** - Computed automatically on save via `@PrePersist`/`@PreUpdate` hooks: `OEE = Availability x Performance x Quality`
-
----
-
-## Known Issues / Roadmap
-
-- [ ] OEE gauge color threshold styling in progress
-- [ ] Analytics-python and PowerBI folders are stubs for future integration
-- [ ] No authentication - all endpoints are currently public
-- [ ] Unit tests are minimal - integration tests planned
-
----
-
-## Author
-
-Paul Sims - Computer Information Systems & Business Administration/Finance
-Colorado State University
-[GitHub](https://github.com/PSIMS226)
+[GitHub: PSIMS226](https://github.com/PSIMS226)

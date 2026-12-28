@@ -73,7 +73,7 @@ done
 JAVA_MAJOR="$(java -version 2>&1 | grep -m1 -oE 'version "[0-9]+' | grep -oE '[0-9]+$' || echo 0)"
 (( JAVA_MAJOR >= 21 )) || fail "Java 21+ required (found ${JAVA_MAJOR})."
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
-(( NODE_MAJOR >= 18 )) || fail "Node 18+ required (found ${NODE_MAJOR})."
+(( NODE_MAJOR >= 20 )) || fail "Node 20+ required (found ${NODE_MAJOR})."
 ok "Java $JAVA_MAJOR, Node $NODE_MAJOR, psql found"
 
 for port in 8080 5173; do
