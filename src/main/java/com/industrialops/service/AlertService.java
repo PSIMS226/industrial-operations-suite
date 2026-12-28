@@ -22,7 +22,7 @@ public class AlertService {
     private final AlertRepository alertRepository;
 
     public List<Alert> findAll() {
-        return alertRepository.findByStatusOrderByCreatedAtDesc(AlertStatus.ACTIVE);
+        return alertRepository.findAllByOrderByCreatedAtDesc();
     }
 
     public List<Alert> findByStatus(AlertStatus status) {
