@@ -68,28 +68,32 @@ export default function WorkOrders() {
     load();
   };
 
-  // Move work order from OPEN to IN_PROGRESS and set startedAt timestamp
-  const handleStart = async (id) => {
-    await workOrderApi.start(id);
+  // Run a status change, then reload the list. The API refuses changes that no
+  // longer apply, e.g. when someone else has already completed the order.
+  const changeStatus = async (request) => {
+    try {
+      await request();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not update the work order. Please try again.');
+    }
     load();
   };
+
+  // Move work order from OPEN to IN_PROGRESS and set startedAt timestamp
+  const handleStart = (id) => changeStatus(() => workOrderApi.start(id));
 
   // Complete a work order — records cost and completion notes
   const handleComplete = async () => {
-    await workOrderApi.complete(selectedWo.id, {
+    await changeStatus(() => workOrderApi.complete(selectedWo.id, {
       completionNotes: completeForm.completionNotes,
       laborCost: completeForm.laborCost ? parseFloat(completeForm.laborCost) : null,
       partsCost: completeForm.partsCost ? parseFloat(completeForm.partsCost) : null,
-    });
+    }));
     setShowCompleteModal(false);
-    load();
   };
 
   // Cancel a work order
-  const handleCancel = async (id) => {
-    await workOrderApi.cancel(id);
-    load();
-  };
+  const handleCancel = (id) => changeStatus(() => workOrderApi.cancel(id));
 
   return (
     <div>
