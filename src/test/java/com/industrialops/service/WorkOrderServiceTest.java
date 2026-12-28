@@ -8,6 +8,8 @@ import com.industrialops.repository.WorkOrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class WorkOrderServiceTest {
@@ -92,19 +96,82 @@ class WorkOrderServiceTest {
     }
 
     @Test
+    void preventiveWorkSchedulesTheNextMaintenance() {
+        Equipment machine = new Equipment();
+        machine.setMaintenanceIntervalDays(90);
+        machine.setNextMaintenanceDue(LocalDateTime.now().minusDays(10)); // overdue
+        order.setEquipment(machine);
+        order.setType(WorkOrderType.PREVENTIVE);
+
+        service.complete(1L, "", null, null);
+
+        assertThat(machine.getNextMaintenanceDue())
+                .isCloseTo(LocalDateTime.now().plusDays(90), within(5, ChronoUnit.SECONDS));
+    }
+
+    @Test
+    void dueDateIsLeftAloneWithoutAMaintenanceInterval() {
+        LocalDateTime due = LocalDateTime.now().plusDays(3);
+        Equipment machine = new Equipment();
+        machine.setNextMaintenanceDue(due);
+        order.setEquipment(machine);
+        order.setType(WorkOrderType.PREVENTIVE);
+
+        service.complete(1L, "", null, null);
+
+        assertThat(machine.getNextMaintenanceDue()).isEqualTo(due);
+    }
+
+    @Test
     void repairsDoNotCountAsScheduledMaintenance() {
         Equipment machine = new Equipment();
+        machine.setMaintenanceIntervalDays(90);
         order.setEquipment(machine);
         order.setType(WorkOrderType.CORRECTIVE);
 
         service.complete(1L, "", null, null);
 
         assertThat(machine.getLastMaintenanceDate()).isNull();
+        assertThat(machine.getNextMaintenanceDue()).isNull();
     }
 
     @Test
     void cancelingMarksTheOrderCancelled() {
         assertThat(service.cancel(1L).getStatus()).isEqualTo(WorkOrderStatus.CANCELLED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = WorkOrderStatus.class, names = {"COMPLETED", "CANCELLED"})
+    void finishedOrdersCannotBeStartedCompletedOrCancelled(WorkOrderStatus finished) {
+        order.setWorkOrderNumber("WO-1");
+        order.setStatus(finished);
+        String message = "Work order WO-1 is already " + finished.name().toLowerCase() + ".";
+
+        assertThatThrownBy(() -> service.startWork(1L)).hasMessage(message);
+        assertThatThrownBy(() -> service.complete(1L, "", null, null)).hasMessage(message);
+        assertThatThrownBy(() -> service.cancel(1L)).hasMessage(message);
+
+        assertThat(order.getStatus()).isEqualTo(finished);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void startingTwiceKeepsTheOriginalStartTime() {
+        LocalDateTime started = LocalDateTime.now().minusHours(2);
+        order.setWorkOrderNumber("WO-1");
+        order.setStatus(WorkOrderStatus.IN_PROGRESS);
+        order.setStartedAt(started);
+
+        assertThatThrownBy(() -> service.startWork(1L)).hasMessage("Work order WO-1 is already in progress.");
+
+        assertThat(order.getStartedAt()).isEqualTo(started);
+    }
+
+    @Test
+    void ordersOnHoldCanBeResumed() {
+        order.setStatus(WorkOrderStatus.ON_HOLD);
+
+        assertThat(service.startWork(1L).getStatus()).isEqualTo(WorkOrderStatus.IN_PROGRESS);
     }
 
     @Test

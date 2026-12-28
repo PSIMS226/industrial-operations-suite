@@ -1,5 +1,6 @@
 package com.industrialops.service;
 
+import com.industrialops.model.Equipment;
 import com.industrialops.model.WorkOrder;
 import com.industrialops.model.WorkOrder.WorkOrderStatus;
 import com.industrialops.repository.WorkOrderRepository;
@@ -62,7 +63,10 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder startWork(Long id) {
-        WorkOrder wo = findById(id);
+        WorkOrder wo = findUnfinished(id);
+        if (wo.getStatus() == WorkOrderStatus.IN_PROGRESS) {
+            throw new RuntimeException("Work order " + wo.getWorkOrderNumber() + " is already in progress.");
+        }
         wo.setStatus(WorkOrderStatus.IN_PROGRESS);
         wo.setStartedAt(LocalDateTime.now());
         return workOrderRepository.save(wo);
@@ -70,7 +74,7 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder complete(Long id, String completionNotes, Double laborCost, Double partsCost) {
-        WorkOrder wo = findById(id);
+        WorkOrder wo = findUnfinished(id);
         wo.setStatus(WorkOrderStatus.COMPLETED);
         wo.setCompletedAt(LocalDateTime.now());
         wo.setCompletionNotes(completionNotes);
@@ -83,7 +87,12 @@ public class WorkOrderService {
         }
 
         if (wo.getType() == WorkOrder.WorkOrderType.PREVENTIVE && wo.getEquipment() != null) {
-            wo.getEquipment().setLastMaintenanceDate(LocalDateTime.now());
+            Equipment equipment = wo.getEquipment();
+            equipment.setLastMaintenanceDate(wo.getCompletedAt());
+            if (equipment.getMaintenanceIntervalDays() != null) {
+                equipment.setNextMaintenanceDue(
+                        wo.getCompletedAt().plusDays(equipment.getMaintenanceIntervalDays()));
+            }
         }
 
         return workOrderRepository.save(wo);
@@ -91,13 +100,23 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder cancel(Long id) {
-        WorkOrder wo = findById(id);
+        WorkOrder wo = findUnfinished(id);
         wo.setStatus(WorkOrderStatus.CANCELLED);
         return workOrderRepository.save(wo);
     }
 
     public List<Object[]> getStatusCounts() {
         return workOrderRepository.countByStatus();
+    }
+
+    /** Completed and cancelled orders are final. */
+    private WorkOrder findUnfinished(Long id) {
+        WorkOrder wo = findById(id);
+        if (wo.getStatus() == WorkOrderStatus.COMPLETED || wo.getStatus() == WorkOrderStatus.CANCELLED) {
+            throw new RuntimeException("Work order " + wo.getWorkOrderNumber()
+                    + " is already " + wo.getStatus().name().toLowerCase() + ".");
+        }
+        return wo;
     }
 
     private String generateWONumber() {
