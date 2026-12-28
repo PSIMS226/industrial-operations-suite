@@ -126,6 +126,14 @@ The script creates the database, starts the backend and frontend, and loads samp
 
 </details>
 
+## Tests
+
+```bash
+./mvnw test
+```
+
+The backend tests cover the OEE calculation and KPI summary, the work order steps, and stock levels with their alerts. They need PostgreSQL running and the app started once, so the database and settings exist. Database changes made by the tests are rolled back.
+
 ## Python analytics
 
 The app shows what's happening now. The scripts in [`analytics-python/`](analytics-python/README.md) look for patterns in the history:
