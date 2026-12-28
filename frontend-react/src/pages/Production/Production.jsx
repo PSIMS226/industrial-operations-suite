@@ -3,8 +3,9 @@
 // OEE (Overall Equipment Effectiveness) = Availability × Performance × Quality
 // The backend auto-calculates OEE when a production log is saved
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { productionApi, equipmentApi } from '../../services/api';
+import { useApiData } from '../../hooks/useApiData';
 import { Plus, X } from 'lucide-react';
 
 // Recharts components for the OEE bar chart
@@ -21,28 +22,26 @@ const EMPTY_FORM = {
   plannedDowntimeMinutes: 0, unplannedDowntimeMinutes: 0, notes: '',
 };
 
+// Load production logs, the KPI summary and the equipment list together
+const fetchProduction = async () => {
+  const [logsRes, kpiRes, eqRes] = await Promise.all([
+    productionApi.getLogs(),
+    productionApi.getKpis(),
+    equipmentApi.getAll(), // for the equipment dropdown
+  ]);
+  return {
+    logs: logsRes.data.data || [],
+    kpis: kpiRes.data.data,
+    equipment: eqRes.data.data || [],
+  };
+};
+
 export default function Production() {
-  const [logs, setLogs]           = useState([]);   // all production logs
-  const [kpis, setKpis]           = useState(null); // aggregated KPI summary
-  const [equipment, setEquipment] = useState([]);   // for equipment dropdown
-  const [loading, setLoading]     = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm]           = useState(EMPTY_FORM);
 
-  const load = () => {
-    setLoading(true);
-    Promise.all([
-      productionApi.getLogs(),
-      productionApi.getKpis(),
-      equipmentApi.getAll(),
-    ]).then(([logsRes, kpiRes, eqRes]) => {
-      setLogs(logsRes.data.data || []);
-      setKpis(kpiRes.data.data);
-      setEquipment(eqRes.data.data || []);
-    }).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, []);
+  const { data, loading, reload } = useApiData(fetchProduction, { logs: [], kpis: null, equipment: [] });
+  const { logs, kpis, equipment } = data;
 
   // Create a new production log
   // Equipment sent as object with id — Spring Boot resolves the full entity
@@ -51,7 +50,7 @@ export default function Production() {
     if (form.equipmentId) payload.equipment = { id: parseInt(form.equipmentId) };
     await productionApi.create(payload);
     setShowModal(false);
-    load();
+    reload();
   };
 
   // Color code OEE values — green = good, amber = ok, red = poor

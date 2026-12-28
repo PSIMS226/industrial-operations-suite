@@ -156,6 +156,7 @@ industrial-operations-suite/
 ├── frontend-react/src/
 │   ├── pages/            One folder per page
 │   ├── components/       Shared components
+│   ├── hooks/            Shared data loading
 │   └── services/         API client
 ├── analytics-python/     Analysis scripts and charts
 ├── database/             Sample data

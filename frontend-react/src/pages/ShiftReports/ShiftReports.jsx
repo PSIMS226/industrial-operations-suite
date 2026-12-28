@@ -3,8 +3,9 @@
 // They follow an approval workflow: DRAFT → SUBMITTED → APPROVED
 // Only one report can exist per shift per day (enforced by the backend)
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { shiftReportApi } from '../../services/api';
+import { useApiData } from '../../hooks/useApiData';
 import { Plus, X } from 'lucide-react';
 
 // Badge colors mapped to each report status
@@ -25,39 +26,32 @@ const EMPTY_FORM = {
   highlights: '', issues: '', actionsRequired: '',
 };
 
+const fetchReports = () => shiftReportApi.getAll().then(r => r.data.data || []);
+
 export default function ShiftReports() {
-  const [reports, setReports]     = useState([]);   // all shift reports
-  const [loading, setLoading]     = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm]           = useState(EMPTY_FORM);
 
-  const load = () => {
-    setLoading(true);
-    shiftReportApi.getAll()
-      .then(r => setReports(r.data.data || []))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, []);
+  const { data: reports, loading, reload } = useApiData(fetchReports, []);
 
   // Create a new shift report in DRAFT status
   const handleCreate = async () => {
     await shiftReportApi.create(form);
     setShowModal(false);
-    load();
+    reload();
   };
 
   // Submit a draft report for review
   // Uses hardcoded 'Supervisor' as submittedBy for simplicity
   const handleSubmit = async (id) => {
     await shiftReportApi.submit(id, 'Supervisor');
-    load();
+    reload();
   };
 
   // Approve a submitted report — final step in the workflow
   const handleApprove = async (id) => {
     await shiftReportApi.approve(id);
-    load();
+    reload();
   };
 
   return (
