@@ -161,7 +161,8 @@ if [[ ! -d frontend-react/node_modules ]]; then
   (cd frontend-react && npm install --no-audit --no-fund >"$LOG_DIR/npm-install.log" 2>&1) \
     || fail "npm install failed. See logs/npm-install.log"
 fi
-(cd frontend-react && exec npm run dev -- --port 5173 --strictPort) >"$LOG_DIR/frontend.log" 2>&1 &
+# NO_COLOR: color codes would split the "Local:" text we wait for below.
+(cd frontend-react && NO_COLOR=1 exec npm run dev -- --port 5173 --strictPort) >"$LOG_DIR/frontend.log" 2>&1 &
 PIDS+=("$!")
 
 for _ in $(seq 1 60); do

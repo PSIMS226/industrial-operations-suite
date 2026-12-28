@@ -149,7 +149,8 @@ try {
         if ($rc -ne 0) { Fail "npm install failed. See logs\npm-install.log" }
     }
     $frontendLog = Join-Path $LogDir "frontend.log"
-    $frontend = Start-Process cmd.exe -ArgumentList "/c", "npm run dev -- --port 5173 --strictPort > `"$frontendLog`" 2>&1" `
+    # NO_COLOR: color codes would split the "Local:" text we wait for below.
+    $frontend = Start-Process cmd.exe -ArgumentList "/c", "set NO_COLOR=1&& npm run dev -- --port 5173 --strictPort > `"$frontendLog`" 2>&1" `
                 -WorkingDirectory $fe -WindowStyle Hidden -PassThru
     $procs += $frontend
     for ($i = 0; $i -lt 60; $i++) {
