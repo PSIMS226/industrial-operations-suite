@@ -124,18 +124,20 @@ export default function Inventory() {
                     <td>{item.reorderPoint}</td>
                     <td><span className={`badge ${cls}`}>{label}</span></td>
                     <td>{item.storageLocation || '—'}</td>
-                    <td style={{ display: 'flex', gap: 6 }}>
-                      {/* Adjust button opens the stock adjustment modal */}
-                      <button className="btn btn-secondary btn-sm" onClick={() => {
-                        setSelectedItem(item);
-                        setAdjustForm({ delta: '', reason: '' });
-                        setShowAdjustModal(true);
-                      }}>
-                        Adjust
-                      </button>
-                      <button className="btn btn-secondary btn-sm" onClick={() => openEdit(item)}>
-                        Edit
-                      </button>
+                    <td>
+                      <div className="row-actions">
+                        {/* Adjust button opens the stock adjustment modal */}
+                        <button className="btn btn-secondary btn-sm" onClick={() => {
+                          setSelectedItem(item);
+                          setAdjustForm({ delta: '', reason: '' });
+                          setShowAdjustModal(true);
+                        }}>
+                          Adjust
+                        </button>
+                        <button className="btn btn-secondary btn-sm" onClick={() => openEdit(item)}>
+                          Edit
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
