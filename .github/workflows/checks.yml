@@ -127,6 +127,9 @@ jobs:
           if (-not ($kpis.data.totalUnitsProduced -gt 0)) { exit 1 }
           Invoke-WebRequest http://localhost:5173 -UseBasicParsing | Out-Null
           taskkill /PID $p.Id /T /F
+          # Everything above passed. taskkill reports an error if a process
+          # exits before it gets there, so ignore its exit code.
+          exit 0
       - name: Show logs
         if: failure()
         run: Get-ChildItem logs\*.log | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 100 }

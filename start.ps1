@@ -104,7 +104,9 @@ $backend = Start-Process cmd.exe -ArgumentList "/c", "mvnw.cmd -q spring-boot:ru
 $procs = @($backend)
 function Stop-All {
     Info "Shutting down..."
-    foreach ($p in $procs) { if ($p -and -not $p.HasExited) { & taskkill /PID $p.Id /T /F 2>&1 | Out-Null } }
+    # Run through cmd: taskkill reports an error if a process has already exited, and
+    # PowerShell 5.1 would stop here and leave the rest running.
+    foreach ($p in $procs) { if ($p -and -not $p.HasExited) { & cmd /c "taskkill /PID $($p.Id) /T /F >nul 2>&1" } }
     Ok "Stopped"
 }
 
