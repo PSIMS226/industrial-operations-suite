@@ -7,6 +7,7 @@
 #   3. Writes application-local.properties if missing
 #   4. Starts the Spring Boot backend   (http://localhost:8080)
 #   5. Loads sample data on first run   (only if tables are empty)
+#      and keeps its dates recent
 #   6. Starts the React frontend        (http://localhost:5173)
 #   7. Optionally runs the Python analytics (--analytics)
 #
@@ -29,7 +30,7 @@ RUN_ANALYTICS=false
 for arg in "$@"; do
   case "$arg" in
     --analytics) RUN_ANALYTICS=true ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)"; exit 1 ;;
   esac
 done
@@ -135,7 +136,7 @@ grep -q "Started IndustrialOperationsSuiteApplication" "$LOG_DIR/backend.log" \
   || fail "Backend did not start within 5 minutes. See logs/backend.log"
 ok "Backend running at http://localhost:8080/api"
 
-# ── 5. Sample data (first run only) ──────────────────────────
+# ── 5. Sample data ──────────────────────────
 COUNT="$("${PSQL[@]}" -d "$DB_NAME" -c "SELECT count(*) FROM equipment" 2>/dev/null || echo 0)"
 if [[ "$COUNT" == "0" ]]; then
   info "Loading sample data"
@@ -144,6 +145,13 @@ if [[ "$COUNT" == "0" ]]; then
   ok "Sample data loaded"
 else
   ok "Sample data already present ($COUNT equipment rows)"
+fi
+# Move the sample rows forward if they've gone stale, so the dashboard isn't empty.
+if "${PSQL[@]}" -d "$DB_NAME" -f "$ROOT/database/refresh_sample_dates.sql" >"$LOG_DIR/refresh_dates.log" 2>&1; then
+  MOVED="$(grep -oE 'Moved sample data forward [0-9]+ days' "$LOG_DIR/refresh_dates.log" || true)"
+  [[ -z "$MOVED" ]] || ok "$MOVED"
+else
+  echo "  ! Could not refresh the sample dates (app keeps running). See logs/refresh_dates.log"
 fi
 
 # ── 6. Frontend ──────────────────────────────────────────────

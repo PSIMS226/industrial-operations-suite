@@ -2,6 +2,10 @@
 -- Sample Data for Industrial Operations Suite
 -- Run this against the industrial_ops database after the
 -- Spring Boot app has created the tables (ddl-auto=update)
+--
+-- Then run refresh_sample_dates.sql to move these dates up to
+-- the present. That script finds rows by the codes and text
+-- below, so if you change one here, change it there too.
 -- ============================================================
 
 -- ── Equipment ────────────────────────────────────────────────
